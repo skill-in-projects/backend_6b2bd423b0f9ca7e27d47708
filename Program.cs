@@ -109,7 +109,15 @@ var app = builder.Build();
 // Add global exception handler middleware FIRST (before other middleware)
 // This ensures it catches all exceptions in the pipeline
 app.UseMiddleware<Backend.Middleware.GlobalExceptionHandlerMiddleware>();
+app.UseMiddleware<Backend.Middleware.DatabaseRestingMiddleware>();
 app.UseMiddleware<Backend.Middleware.ReadOnlyDatabaseMiddleware>();
+
+// Create the tables and load the hubs once, in the background, so a slow or resting database does not block start
+var schemaConnection = app.Configuration.GetConnectionString("DefaultConnection");
+if (!string.IsNullOrEmpty(schemaConnection))
+{
+    _ = Backend.Db.Schema.EnsureAsync(schemaConnection, app.Logger);
+}
 
 // Enable Swagger in all environments (including production)
 app.UseSwagger();
